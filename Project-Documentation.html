@@ -1,0 +1,581 @@
+﻿<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>PHP Restaurant Project Documentation</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 18mm 16mm;
+      }
+      body {
+        font-family: Arial, "Segoe UI", sans-serif;
+        color: #24332b;
+        line-height: 1.65;
+        font-size: 10.5pt;
+      }
+      h1,
+      h2,
+      h3 {
+        color: #304b3d;
+      }
+      h1 {
+        font-size: 27pt;
+        margin-bottom: 4px;
+      }
+      h2 {
+        border-bottom: 2px solid #d6a94c;
+        padding-bottom: 5px;
+        margin-top: 24px;
+        page-break-after: avoid;
+      }
+      h3 {
+        margin-bottom: 4px;
+      }
+      p,
+      li {
+        orphans: 3;
+        widows: 3;
+      }
+      pre,
+      code {
+        font-family: Consolas, monospace;
+        background: #f3f5f2;
+      }
+      pre {
+        padding: 10px;
+        white-space: pre-wrap;
+        border-left: 3px solid #d6a94c;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 12px 0;
+        page-break-inside: avoid;
+      }
+      th,
+      td {
+        border: 1px solid #bbc6bd;
+        padding: 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #304b3d;
+        color: white;
+      }
+      .cover {
+        height: 235mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        page-break-after: always;
+      }
+      .small {
+        color: #68756d;
+      }
+      .break {
+        page-break-before: always;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <p style="color: #bb8b31; letter-spacing: 3px">PROJECT DOCUMENTATION</p>
+      <h1>PHP Restaurant</h1>
+      <p>Database, project structure, page flows, and PHP source overview</p>
+      <p class="small">
+        Documentation date: November 28, 2026<br />Based on the files available
+        in the project directory
+      </p>
+    </section>
+    <h2>1. Project Overview</h2>
+    <p>
+      PHP Restaurant is a web application for displaying and managing a
+      restaurant menu. Visitors can browse published meals, filter by category,
+      read meal details, and view approved reviews. Registered users can submit
+      comments that remain pending until an administrator reviews them. The
+      administration area manages categories, meals, and comments.
+    </p>
+    <p>
+      The project uses PHP with PDO, MySQL/MariaDB, HTML, CSS, and JavaScript.
+      The page templates include Bootstrap and Font Awesome assets. The local
+      database configured by the application is named
+      <code>php_restaurant</code>. No dependency manifest or framework
+      configuration was present in the reviewed project files.
+    </p>
+    <h2>2. Requirements and Local Setup</h2>
+    <ol>
+      <li>
+        Start Apache and MySQL/MariaDB locally, for example through XAMPP.
+      </li>
+      <li>
+        Create a database named <code>php_restaurant</code>, then import
+        <code>php_restaurant.sql</code> through phpMyAdmin or a MySQL client.
+        The dump creates the tables, constraints, and sample data, but assumes
+        the database already exists.
+      </li>
+      <li>
+        Configure the connection in <code>config/database.php</code>. Defaults
+        are host <code>localhost</code>, database <code>php_restaurant</code>,
+        user <code>root</code>, and an empty password.
+      </li>
+      <li>
+        Open the project through the local web server, for example
+        <code>http://localhost/PHP-Restaurant/</code>.
+      </li>
+      <li>
+        Meal images are stored under <code>uploads/</code>; the database stores
+        each image filename.
+      </li>
+    </ol>
+    <p>
+      <strong>Administrator login:</strong> <code>auth/login.php</code> reads
+      <code>RESTAURANT_ADMIN_USER</code> and
+      <code>RESTAURANT_ADMIN_PASSWORD</code> from environment variables. It
+      falls back to values defined in the source if those variables are missing.
+      Configure private values before use and do not rely on the fallback
+      credentials.
+    </p>
+    <h2>3. Database Design</h2>
+    <p>
+      The SQL dump uses InnoDB and utf8mb4. Tables have auto-increment primary
+      keys and indexes for their relationships. The dump wraps its schema and
+      seed data in a transaction.
+    </p>
+    <table>
+      <tr>
+        <th>Table</th>
+        <th>Purpose</th>
+        <th>Important columns</th>
+        <th>Constraints</th>
+      </tr>
+      <tr>
+        <td>categories</td>
+        <td>Menu categories</td>
+        <td>id, name, description, created_at, updated_at</td>
+        <td>Primary key on id; name is unique.</td>
+      </tr>
+      <tr>
+        <td>meals</td>
+        <td>Menu items and display content</td>
+        <td>
+          id, title, content, image, category_id, views, status, created_at,
+          updated_at
+        </td>
+        <td>
+          category_id references categories; status is drafted or published;
+          category_id is indexed.
+        </td>
+      </tr>
+      <tr>
+        <td>users</td>
+        <td>Regular user accounts</td>
+        <td>id, name, email, password_hash, created_at</td>
+        <td>
+          Primary key on id; email is unique; passwords are stored as hashes.
+        </td>
+      </tr>
+      <tr>
+        <td>comments</td>
+        <td>User comments/reviews for meals</td>
+        <td>id, user_id, name, email, comment, created_at, meal_id, status</td>
+        <td>
+          user_id references users; meal_id references meals; status is pending,
+          approved, or rejected.
+        </td>
+      </tr>
+    </table>
+    <h3>Relationships and Delete Behavior</h3>
+    <ul>
+      <li>
+        One category can contain multiple meals. Deleting a category cascades to
+        its meals (ON DELETE CASCADE).
+      </li>
+      <li>
+        A meal can have multiple comments. Deleting a meal cascades to its
+        comments.
+      </li>
+      <li>Deleting a user cascades to that user’s comments.</li>
+      <li>Referenced key updates use ON UPDATE CASCADE.</li>
+    </ul>
+    <h3>Seed Data</h3>
+    <p>
+      The SQL file inserts four categories, four published meals, two sample
+      reviewer accounts, and two approved comments per meal. The sample accounts
+      cannot be used to sign in because their password hash value is the literal
+      string <code>seed-account-disabled</code>. The dump does not create an
+      administrator account; administrator credentials are read by the login
+      page from environment variables or its fallback values.
+    </p>
+    <h2>4. Project Structure</h2>
+    <table>
+      <tr>
+        <th>Path</th>
+        <th>Responsibility</th>
+      </tr>
+      <tr>
+        <td><code>index.php</code></td>
+        <td>Public menu and category filter.</td>
+      </tr>
+      <tr>
+        <td><code>meal.php</code></td>
+        <td>Published meal details, view counter, and public reviews.</td>
+      </tr>
+      <tr>
+        <td><code>config/database.php</code></td>
+        <td>Session initialization, CSRF token, and PDO connection.</td>
+      </tr>
+      <tr>
+        <td><code>inc/header.php</code>, <code>inc/footer.php</code></td>
+        <td>Shared public page layout.</td>
+      </tr>
+      <tr>
+        <td>
+          <code>auth/register.php</code>, <code>auth/login.php</code>,
+          <code>auth/logout.php</code>
+        </td>
+        <td>User registration, sign-in, and sign-out.</td>
+      </tr>
+      <tr>
+        <td><code>admin/index.php</code></td>
+        <td>Admin dashboard summaries and lists.</td>
+      </tr>
+      <tr>
+        <td><code>admin/categories/</code></td>
+        <td>Category listing and create/edit/delete actions.</td>
+      </tr>
+      <tr>
+        <td><code>admin/meals/</code></td>
+        <td>Meal listing, create/edit/view screens.</td>
+      </tr>
+      <tr>
+        <td><code>admin/comments/comments.php</code></td>
+        <td>Comment review, approval, rejection, and deletion.</td>
+      </tr>
+      <tr>
+        <td><code>admin/inc/</code></td>
+        <td>Shared admin header, sidebar, and footer.</td>
+      </tr>
+      <tr>
+        <td><code>php_restaurant.sql</code></td>
+        <td>Database schema, relationships, and seed records.</td>
+      </tr>
+      <tr>
+        <td><code>evidence/</code>, <code>uploads/</code></td>
+        <td>Static assets and uploaded meal images.</td>
+      </tr>
+    </table>
+    <h2>5. Database Connection and Shared Layout</h2>
+    <h3>config/database.php</h3>
+    <p>
+      This file enables output buffering and starts a PHP session. It generates
+      a random 32-byte CSRF token when the session does not already contain one.
+      It creates a PDO connection to MySQL using utf8mb4, enables exceptions for
+      database errors, sets associative arrays as the default fetch mode, and
+      disables emulated prepared statements. On connection failure, it responds
+      with HTTP 500 and a generic message that does not reveal connection
+      details. Host and credentials are currently hard-coded.
+    </p>
+    <h3>Public Layout</h3>
+    <p>
+      <code>inc/header.php</code> includes the database configuration and
+      renders the site navigation and opening page structure. It also defines
+      shared inline styles and includes Bootstrap and Font Awesome.
+      <code>inc/footer.php</code> closes the common page layout and loads the
+      Bootstrap JavaScript bundle. Public pages include the header before their
+      content and the footer afterward.
+    </p>
+    <h3>Admin Layout</h3>
+    <p>
+      <code>admin/inc/header.php</code>, <code>sidebar.php</code>, and
+      <code>footer.php</code> provide the dashboard frame, navigation, and
+      shared assets. Admin pages set marker variables such as
+      <code>$meal</code>, <code>$category</code>, or
+      <code>$comment</code> before including the sidebar so it can build
+      relative links for the current section.
+    </p>
+    <h2>6. Public Page Flow</h2>
+    <h3>index.php</h3>
+    <ol>
+      <li>
+        Includes the shared header, which initializes the session and PDO
+        connection.
+      </li>
+      <li>
+        Reads the <code>category</code> GET parameter, defaulting to
+        <code>all</code>, and loads categories ordered by name.
+      </li>
+      <li>
+        For <code>all</code>, fetches meals; otherwise, uses a prepared query to
+        filter by category_id.
+      </li>
+      <li>
+        Displays any session error, the category filter, and an empty state when
+        there are no results.
+      </li>
+      <li>
+        For each meal, displays its image, title, description, creation date,
+        view count, and a link to <code>meal.php?id=...</code>. Database values
+        are generally escaped with <code>htmlspecialchars</code>.
+      </li>
+      <li>Defines inline CSS hover effects for meal cards and images.</li>
+    </ol>
+    <p>
+      <strong>Observed behavior:</strong> the main menu query does not filter
+      for <code>published</code> status, so drafted meals may appear in the
+      listing even though the detail page blocks access to drafted meals.
+    </p>
+    <h3>meal.php</h3>
+    <ol>
+      <li>
+        Validates that an id was supplied, casts it to an integer, and loads the
+        meal using a prepared query.
+      </li>
+      <li>
+        If the meal does not exist or is drafted, stores an error message in the
+        session and redirects to the menu.
+      </li>
+      <li>
+        On GET, increments the view counter while leaving updated_at unchanged,
+        then loads the related category name.
+      </li>
+      <li>
+        On POST, requires a signed-in user, checks the CSRF token, trims the
+        comment, and rejects an empty comment or one longer than 5,000
+        characters.
+      </li>
+      <li>
+        Inserts the comment with the current user id, name, and email. The
+        database default sets its status to pending. After insertion, it
+        redirects back to the meal page.
+      </li>
+      <li>
+        Displays meal information and approved comments ordered newest first.
+        Signed-in users see the comment form; visitors are directed to sign in.
+      </li>
+    </ol>
+    <h2>7. Authentication</h2>
+    <h3>auth/register.php</h3>
+    <p>
+      Accepts POST after checking the CSRF token. It validates the name (up to
+      100 characters), email format and length (up to 255 characters), and
+      password length (at least 8 characters). It checks for duplicate email
+      addresses and inserts a new user using
+      <code>password_hash(..., PASSWORD_DEFAULT)</code>. After registration, it
+      clears the previous session data, sets user_id, user_name, and user_email,
+      and redirects to the home page.
+    </p>
+    <h3>auth/login.php</h3>
+    <p>
+      First checks the administrator username and password from environment
+      variables or the source fallback. On a match, it clears the session and
+      sets the admin marker. Otherwise, it looks up the user by email using a
+      prepared query and validates the password with
+      <code>password_verify</code>. On success, it stores the user identity in
+      the session. Login errors use a generic message. The page also contains
+      the form markup and JavaScript for showing or hiding the password.
+    </p>
+    <h3>auth/logout.php and admin/logout.php</h3>
+    <p>
+      These scripts clear session variables, remove the session cookie when
+      cookies are enabled, destroy the session, and redirect. Separate paths
+      support the public and admin navigation layouts.
+    </p>
+    <h2>8. Administration Features</h2>
+    <h3>admin/index.php</h3>
+    <p>
+      Checks for the admin session marker and redirects to login if it is
+      missing. The dashboard displays category and meal counts, summary tables,
+      and navigation links. Inline JavaScript reveals table rows in batches of
+      three.
+    </p>
+    <h3>admin/categories/categories.php</h3>
+    <p>
+      Requires admin access and checks the CSRF token for POST actions. It
+      handles category deletion through <code>delete_id</code>, and category
+      creation after trimming and validating the name and description and
+      checking for duplicate names. Prepared statements are used for duplicate
+      checks and insertion. The page also renders the category list, creation
+      form, and status messages.
+    </p>
+    <h3>admin/categories/editcategories.php</h3>
+    <p>
+      Reads an integer id from GET and loads the category. On POST it checks
+      CSRF, validates the name and description, and checks for a duplicate name
+      belonging to another category. It updates the record with a prepared
+      statement and displays either existing values or submitted values in the
+      form.
+    </p>
+    <h3>admin/meals/meals.php</h3>
+    <p>
+      Lists meals with their categories and statuses, and provides view, edit,
+      and delete actions. Deletion uses POST and CSRF: it reads the image
+      filename, removes the file from <code>uploads/</code> if present, and
+      deletes the meal record. Related comments are removed by the database
+      cascade.
+    </p>
+    <h3>admin/meals/addmeal.php</h3>
+    <p>
+      Requires admin access and a valid CSRF token. It reads the title,
+      description, category, status, and uploaded image. It accepts
+      jpg/jpeg/png/webp extensions, checks required fields and filename
+      conflicts, moves the file into <code>uploads/</code>, and inserts the meal
+      using a prepared statement. The multipart form includes a client-side
+      image preview using FileReader.
+    </p>
+    <h3>admin/meals/editmeal.php</h3>
+    <p>
+      Loads a meal by id and checks admin access and CSRF. It updates the title,
+      description, status, and category, with an optional image replacement.
+      When replacing an image, it removes the old file and moves the new one.
+      The form shows the current image and an optional preview. Its allowed
+      extensions also include gif.
+    </p>
+    <h3>admin/meals/viewmeal.php</h3>
+    <p>
+      Displays meal details, status, category, views, and timestamps, followed
+      by approved comments for that meal. It links to the edit screen.
+    </p>
+    <h3>admin/comments/comments.php</h3>
+    <p>
+      Lists comments and counts by status. CSRF-protected POST actions can
+      approve or reject a comment by changing its status, or delete it. Only
+      approved comments are visible on the public meal page.
+    </p>
+    <h2>9. Coding Patterns</h2>
+    <ul>
+      <li>
+        <strong>PDO:</strong> Prepared statements are used for most queries
+        containing dynamic input. Static queries use <code>query()</code>.
+      </li>
+      <li>
+        <strong>HTML output:</strong> Many database values are escaped with
+        <code>htmlspecialchars</code> to reduce HTML injection risks. All
+        user-controlled output, including session messages, should be escaped
+        consistently.
+      </li>
+      <li>
+        <strong>Sessions:</strong> Sessions store user/admin state, flash
+        messages, previous form values, and the flag that reopens the comment
+        modal.
+      </li>
+      <li>
+        <strong>CSRF:</strong> A token is initialized in the database include
+        and checked on state-changing forms such as registration, commenting,
+        and several admin actions.
+      </li>
+      <li>
+        <strong>Post/Redirect/Get:</strong> Many successful create, update, and
+        comment actions redirect to avoid duplicate submissions.
+      </li>
+      <li>
+        <strong>Image uploads:</strong> Image files are stored separately in
+        <code>uploads/</code>; the database stores only the filename.
+      </li>
+    </ul>
+    <h2>10. Technical Review Notes</h2>
+    <ul>
+      <li>
+        Filter the public meal query to <code>status='published'</code> so
+        drafted meals do not appear in the main listing. The detail page already
+        blocks drafted records.
+      </li>
+      <li>
+        Checking only file extensions is not sufficient for uploads. Also
+        validate MIME type and image content, enforce a file-size limit,
+        generate a safe random filename, and prevent script execution inside
+        <code>uploads/</code>.
+      </li>
+      <li>
+        Change the administrator fallback credentials and remove the fallback in
+        production. Prefer a hashed password and a consistent authentication
+        mechanism.
+      </li>
+      <li>
+        Check that records exist before using their data in delete operations.
+        Cascading foreign keys mean deleting a category also removes its meals
+        and their comments.
+      </li>
+      <li>
+        Some pages print session messages directly. Escape them with
+        <code>htmlspecialchars</code>; the success message in meal.php currently
+        includes intentional HTML markup.
+      </li>
+      <li>
+        Use a shared admin authorization and CSRF check across every admin page,
+        and validate status values and category_id before saving.
+      </li>
+      <li>
+        Meal and comment listings do not implement pagination, so tables may
+        grow large as data accumulates.
+      </li>
+    </ul>
+    <p>
+      These notes describe the reviewed source as it currently exists; they are
+      not changes made as part of this documentation.
+    </p>
+    <h2>11. Main Query Map</h2>
+    <table>
+      <tr>
+        <th>Operation</th>
+        <th>Location</th>
+        <th>Purpose</th>
+      </tr>
+      <tr>
+        <td>Load categories and meals</td>
+        <td>index.php</td>
+        <td>
+          SELECT records; filter by category_id with a prepared statement.
+        </td>
+      </tr>
+      <tr>
+        <td>Load meal details and increment views</td>
+        <td>meal.php</td>
+        <td>SELECT by id, then UPDATE views = views + 1.</td>
+      </tr>
+      <tr>
+        <td>Create an account</td>
+        <td>auth/register.php</td>
+        <td>Check email, then INSERT a user with a password hash.</td>
+      </tr>
+      <tr>
+        <td>Submit a comment</td>
+        <td>meal.php</td>
+        <td>INSERT user_id and meal_id; status defaults to pending.</td>
+      </tr>
+      <tr>
+        <td>Admin changes</td>
+        <td>admin/*</td>
+        <td>INSERT/UPDATE/DELETE for categories, meals, and comments.</td>
+      </tr>
+      <tr>
+        <td>Relationships</td>
+        <td>php_restaurant.sql</td>
+        <td>Foreign keys, indexes, and cascading deletes.</td>
+      </tr>
+    </table>
+    <h2>12. Source Review Guide</h2>
+    <p>
+      To trace the application from storage to the page, start with
+      <code>php_restaurant.sql</code> for the schema, then
+      <code>config/database.php</code> for PDO and sessions, and
+      <code>inc/</code> for the shared public layout. Follow with
+      <code>index.php</code> and <code>meal.php</code> for visitor flows,
+      <code>auth/</code> for accounts, and finally <code>admin/</code> for
+      management actions. Most PHP pages combine request handling and queries
+      with the HTML template that renders the result.
+    </p>
+    <p>
+      This guide covers the source files present in the project at the level of
+      each file’s responsibility, execution flow, and main queries. Binary image
+      assets do not contain source code to document.
+    </p>
+    <hr />
+    <p class="small">
+      Prepared from the project file tree, SQL dump, and available PHP files on
+      November 28, 2026.
+    </p>
+  </body>
+</html>
