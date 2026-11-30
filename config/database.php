@@ -44,6 +44,28 @@ try {
     exit('Could not connect to the Food & Recipes database. Create food_recipes and import food_recipes.sql.');
 }
 
+
+/**
+ * Copy the bundled demo recipe pictures into the persistent Railway uploads
+ * volume. Files already uploaded or edited by an administrator are never
+ * overwritten.
+ */
+$seedImagesDirectory = __DIR__ . '/../uploads_seed';
+$uploadsDirectory = __DIR__ . '/../uploads';
+if (is_dir($seedImagesDirectory)) {
+    if (!is_dir($uploadsDirectory) && !@mkdir($uploadsDirectory, 0755, true) && !is_dir($uploadsDirectory)) {
+        error_log('Food & Recipes: uploads directory is not writable.');
+    } else {
+        foreach (glob($seedImagesDirectory . '/*.jpg') ?: [] as $seedImagePath) {
+            $seedFilename = basename($seedImagePath);
+            $targetImagePath = $uploadsDirectory . DIRECTORY_SEPARATOR . $seedFilename;
+            if (!is_file($targetImagePath) && !@copy($seedImagePath, $targetImagePath)) {
+                error_log('Food & Recipes: could not copy seed image ' . $seedFilename);
+            }
+        }
+    }
+}
+
 function e(mixed $value): string
 {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
