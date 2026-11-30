@@ -19,13 +19,17 @@ if (empty($_SESSION['csrf_token'])) {
 }
 
 $dbHost = getenv('DB_HOST') ?: 'localhost';
+$dbPort = (int) (getenv('DB_PORT') ?: '3306');
+if ($dbPort < 1 || $dbPort > 65535) {
+    $dbPort = 3306;
+}
 $dbName = getenv('DB_NAME') ?: 'food_recipes';
 $dbUser = getenv('DB_USER') ?: 'root';
 $dbPass = getenv('DB_PASS') ?: '';
 
 try {
     $pdo = new PDO(
-        "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4",
+        "mysql:host={$dbHost};port={$dbPort};dbname={$dbName};charset=utf8mb4",
         $dbUser,
         $dbPass,
         [
