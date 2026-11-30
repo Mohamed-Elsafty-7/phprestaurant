@@ -1,0 +1,11 @@
+{
+  "name": "mohamed-elsafty/food-recipes",
+  "description": "PHP and MySQL recipe website",
+  "type": "project",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "ext-fileinfo": "*"
+  }
+}
