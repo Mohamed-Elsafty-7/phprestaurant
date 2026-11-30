@@ -1,10 +1,6 @@
-</div>
 </main>
-</div>
-<footer class="border-top text-center py-4">
-    <p class="mb-0">&copy; <?= date('Y') ?> PHP Restaurant Dashboard.</p>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</div></div>
+<footer class="admin-footer border-top text-center py-3 small">&copy; <?= date('Y') ?> Food &amp; Recipes · Local project dashboard</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-
 </html>

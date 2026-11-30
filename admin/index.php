@@ -1,184 +1,33 @@
 <?php
-include '../config/database.php';
-$index = 'index';
-include 'inc/header.php';
-include 'inc/sidebar.php';
-
-if (!isset($_SESSION['admin'])) {
-    $_SESSION['error'] = 'Login First!';
-    header('location:../auth/login.php');
-    exit;
-}
+require_once __DIR__ . '/../config/database.php';
+require_admin('../auth/login.php');
+$adminBase = '';
+$activeAdminPage = 'dashboard';
+$adminTitle = 'Overview';
+$categoryCount = (int) $pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn();
+$postCount = (int) $pdo->query('SELECT COUNT(*) FROM posts')->fetchColumn();
+$publishedCount = (int) $pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'published'")->fetchColumn();
+$draftCount = (int) $pdo->query("SELECT COUNT(*) FROM posts WHERE status = 'draft'")->fetchColumn();
+$latest = $pdo->query('SELECT p.id,p.title,p.status,p.created_at,c.name AS category_name FROM posts p INNER JOIN categories c ON c.id=p.category_id ORDER BY p.created_at DESC,p.id DESC LIMIT 6')->fetchAll();
+include __DIR__ . '/inc/header.php';
+include __DIR__ . '/inc/sidebar.php';
 ?>
-<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center mb-3">
-    <h1 class="h2 border-bottom border-success border-2 pb-3">
-        <i class="fa-solid fa-gauge-high h3 text-success"></i> Dashboard Overview :
-    </h1>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><div class="text-uppercase small fw-bold text-secondary mb-1" style="letter-spacing:.13em">Your kitchen, organized</div><h1 class="admin-heading h2 mb-1">Dashboard overview</h1><p class="text-secondary mb-0">Manage recipe content and keep your collection fresh.</p></div>
+    <a href="recipes/add.php" class="btn btn-admin px-4"><i class="fa-solid fa-plus me-1"></i> Add recipe</a>
 </div>
-
-<?php
-if (isset($_SESSION['success'])) {
-    echo "<div class='alert shadow mb-3 fs-4 alert-success alert-dismissible fade show' role='alert'>
-        {$_SESSION['success']}
-        <button type='button' class='btn-close' data-bs-dismiss='alert' aria-label='Close'></button>
-    </div>";
-    unset($_SESSION['success']);
-}
-?>
-
-<div class="card mb-3 shadow">
-
-    <?php
-    $categories = $pdo->query('SELECT * FROM categories');
-    ?>
-    <h2 class="bg-success-subtle py-2 px-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <span>
-            All Categories: <span class="badge bg-success text-white p-2"><?= htmlspecialchars($categories->rowCount()) ?></span>
-        </span>
-        <a href="categories/categories.php" class="btn btn-outline-success">
-            <i class="fa-solid fa-arrow-right"></i> Edit Categories
-        </a>
-    </h2>
-
-    <div class="table-responsive mb-1 p-3">
-
-        <table class="table table-hover border shadow-sm align-middle text-center mb-0" data-show-more>
-
-            <thead class="table-light">
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Created at</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <?php
-                if ($categories->rowCount() == 0) {
-                ?>
-                    <tr>
-                        <td colspan="4" class="text-danger fs-2">No Categories Found!</td>
-                    </tr>
-                    <?php
-                } else {
-                    while ($category = $categories->fetch()) {
-                    ?>
-                        <tr>
-                            <td scope="row"><?= htmlspecialchars($category['id']) ?></td>
-                            <td><?= htmlspecialchars($category['name']) ?></td>
-                            <td><?= htmlspecialchars($category['description']) ?></td>
-                            <td><?= date('d/M/Y  -  h:i:s A', strtotime($category['created_at'])) ?></td>
-                        </tr>
-                <?php
-                    }
-                } ?>
-            </tbody>
-        </table>
-    </div>
-    <div class="text-center mb-3">
-        <button class="btn btn-outline-success" data-show-more-btn>
-            Show More <i class="fa-solid fa-arrow-turn-down"></i>
-        </button>
-    </div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="admin-card p-3 h-100"><div class="d-flex justify-content-between align-items-center"><div><div class="small text-secondary">All recipes</div><div class="display-6 fw-bold"><?= $postCount ?></div></div><div class="stat-icon"><i class="fa-solid fa-book-open"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-card p-3 h-100"><div class="d-flex justify-content-between align-items-center"><div><div class="small text-secondary">Published</div><div class="display-6 fw-bold"><?= $publishedCount ?></div></div><div class="stat-icon" style="background:#e7f0e6;color:#47664c"><i class="fa-solid fa-circle-check"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-card p-3 h-100"><div class="d-flex justify-content-between align-items-center"><div><div class="small text-secondary">Drafts</div><div class="display-6 fw-bold"><?= $draftCount ?></div></div><div class="stat-icon" style="background:#fbf1d9;color:#9c741e"><i class="fa-solid fa-file-pen"></i></div></div></div></div>
+    <div class="col-6 col-xl-3"><div class="admin-card p-3 h-100"><div class="d-flex justify-content-between align-items-center"><div><div class="small text-secondary">Categories</div><div class="display-6 fw-bold"><?= $categoryCount ?></div></div><div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div></div></div></div>
 </div>
-
-<div class="card shadow mb-3">
-    <?php
-    $meals = $pdo->query('SELECT * FROM meals');
-    ?>
-    <h2 class="bg-success-subtle py-2 px-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
-        <span>
-            All Meals: <span class="badge bg-success text-white p-2"><?= htmlspecialchars($meals->rowCount()) ?></span>
-        </span>
-        <a href="meals/meals.php" class="btn btn-outline-success"><i class="fa-solid fa-arrow-right"></i> Edit Meals</a>
-    </h2>
-
-    <div class="table-responsive mb-1 p-3">
-
-        <table class="table  border shadow-sm table-hover align-middle text-center mb-0" data-show-more>
-
-            <thead class="table-light">
-                <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Image</th>
-                    <th scope="col">Title</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Views</th>
-                    <th scope="col">Created at</th>
-                    <th scope="col">Last Update</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <?php
-                if ($meals->rowCount() == 0) {
-                ?>
-                    <tr>
-                        <td colspan="8" class="text-danger fs-2">No Meals Found!</td>
-                    </tr>
-
-                    <?php
-                } else {
-                    while ($meal = $meals->fetch()) {
-                        $categories = $pdo->prepare('SELECT * FROM categories WHERE id = ?');
-                        $categories->execute([$meal['category_id']]);
-                        $catname = $categories->fetch();
-                    ?>
-                        <tr>
-                            <td scope="row"><?= htmlspecialchars($meal['id']) ?></td>
-                            <td><img src="../uploads/<?= htmlspecialchars($meal['image']) ?>" width="100" height="60" class="rounded object-fit-cover" alt="<?= htmlspecialchars($meal['title']) ?>"></td>
-                            <td><?= htmlspecialchars($meal['title']) ?></td>
-                            <td><?= htmlspecialchars($catname['name'] ?? 'Uncategorized') ?></td>
-                            <td><span class="text-capitalize badge py-3 px-2 bg-<?php if ($meal['status'] == 'published') {
-                                                                                    echo 'success';
-                                                                                } else {
-                                                                                    echo 'secondary';
-                                                                                } ?>"><?= htmlspecialchars($meal['status']) ?></span></td>
-                            <td><?= htmlspecialchars($meal['views']) ?></td>
-                            <td><?= date('d/M/Y  -  h:i:s A', strtotime($meal['created_at'])) ?></td>
-                            <td><?= date('d/M/Y  -  h:i:s A', strtotime($meal['updated_at'])) ?></td>
-                        </tr>
-                <?php
-                    }
-                } ?>
-            </tbody>
-        </table>
-    </div>
-    <div class="text-center mb-3">
-        <button class="btn btn-outline-success" data-show-more-btn>
-            Show More <i class="fa-solid fa-arrow-turn-down"></i>
-        </button>
-    </div>
+<div class="admin-card overflow-hidden">
+    <div class="p-3 p-lg-4 d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h2 class="h5 fw-bold mb-1" style="color:#2e4935">Recently added recipes</h2><p class="small text-secondary mb-0">A quick look at the latest content in your database.</p></div><a href="recipes/index.php" class="btn btn-outline-secondary btn-sm rounded-pill">Manage all recipes <i class="fa-solid fa-arrow-right ms-1"></i></a></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th class="ps-4">Recipe</th><th>Category</th><th>Status</th><th>Added</th><th class="text-end pe-4">Action</th></tr></thead><tbody>
+    <?php if (!$latest): ?><tr><td colspan="5" class="text-center py-5 text-secondary">No recipes yet. Add your first recipe to get started.</td></tr><?php else: foreach ($latest as $post): ?>
+        <tr><td class="ps-4 fw-semibold"><?= e($post['title']) ?></td><td><?= e($post['category_name']) ?></td><td><span class="badge rounded-pill <?= $post['status'] === 'published' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= e(ucfirst($post['status'])) ?></span></td><td class="text-secondary small"><?= e(date('M j, Y', strtotime($post['created_at']))) ?></td><td class="text-end pe-4"><a class="btn btn-sm btn-outline-secondary rounded-pill" href="recipes/view.php?id=<?= (int) $post['id'] ?>">View</a></td></tr>
+    <?php endforeach; endif; ?>
+    </tbody></table></div>
 </div>
-<script>
-    document.querySelectorAll('[data-show-more]').forEach(table => {
-        const rows = [...table.querySelectorAll('tbody tr')];
-        const btn = table.closest('.card').querySelector('[data-show-more-btn]');
-        const step = 3;
-        let shown = step;
-
-        rows.forEach((row, i) => {
-            if (i >= step) row.classList.add('d-none');
-        });
-
-        if (rows.length == 0) btn.classList.add('d-none');
-        if (rows.length <= step) btn.classList.add('d-none');
-
-        btn.addEventListener('click', () => {
-            const next = Math.min(shown + step, rows.length);
-
-            for (let i = shown; i < next; i++) {
-                rows[i].classList.remove('d-none');
-            }
-
-            shown = next;
-
-            if (shown >= rows.length) btn.classList.add('d-none');
-        });
-    });
-</script>
-<?php include 'inc/footer.php'; ?>
+<?php include __DIR__ . '/inc/footer.php'; ?>
